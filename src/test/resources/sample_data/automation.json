@@ -1,0 +1,21 @@
+[
+   {
+      "info":{
+         "automationInstanceEndTimeUTC":1111111111111,
+         "automationInstanceFileLocation":"",
+         "automationInstanceFilenameFromTrigger":"",
+         "automationInstanceRelativePath":"",
+         "automationInstanceScheduledTimeUTC":0,
+         "automationInstanceStartTimeUTC":1111111111111
+      },
+      "automationCustomerKey":"aaaa99ai-eedf-bae0-375b-111000222928",
+      "automationInstanceId":"aaaa99ai-eedf-bae0-375b-111000222928",
+      "automationInstanceStatus":"Stopped",
+      "automationName":"TESTE-Data extract",
+      "automationType":"scheduled",
+      "eventCategoryType":"SendEvents.AutomationInstanceStopped",
+      "timestampUTC":1111111111111,
+      "eid":111111091,
+      "mid":111111091
+   }
+]

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="f158e0dd-7128-4cb7-bad2-d08a30f65738" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<configuration-properties doc:name="Configuration properties" doc:id="8a32f758-d42b-43c2-88e0-2ed68d10fddd" file="env.yaml" />
+	<flow name="sfmce-eventnotificationservice-muleFlow" doc:id="189ee47d-8cc3-47a2-a537-ce8b37bbf11a" >
+		<http:listener doc:name="Listener" doc:id="37a7de33-f38b-4e80-a63e-fabe1d8727ac" config-ref="HTTP_Listener_config" path="/ens/automation" outputMimeType="application/json" allowedMethods="POST"/>
+		<ee:transform doc:name="Transform Message" doc:id="b19c4e50-89dd-488d-8d6b-b2836778a037" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+	automations: if (payload.verificationKey == null) payload map ( item , i ) -> {
+		automationCustomerKey: item.automationCustomerKey,
+		automationInstanceId: item.automationInstanceId,
+		automationInstanceStatus: item.automationInstanceStatus,
+		automationName: item.automationName,
+		automationType: item.automationType,
+		eid: item.eid as String,
+		mid: item.eid as String,
+		eventCategoryType: item.eventCategoryType,
+		info: {
+			automationInstanceEndTimeUTC: item.info.automationInstanceEndTimeUTC,
+			automationInstanceFileLocation: item.info.automationInstanceFileLocation,
+			automationInstanceFilenameFromTrigger: item.info.automationInstanceFilenameFromTrigger,
+			automationInstanceRelativePath: item.info.automationInstanceRelativePath,
+			automationInstanceScheduledTimeUTC: item.info.automationInstanceScheduledTimeUTC as String,
+			automationInstanceStartTimeUTC: item.info.automationInstanceStartTimeUTC
+		},
+		timestampUTC: item.timestampUTC
+	} else [],
+	callbackId: payload.callbackId,
+	verificationKey: payload.verificationKey
+} as Object {
+	class : "net.bombonato.mule.entities.Json"
+}]]></ee:set-payload>
+			</ee:message>
+
+		</ee:transform>
+		<choice doc:name="Choice" doc:id="22612cfc-d11f-4a62-b989-072f04abfcef" >
+			<when expression="#[output application/java&#10;---&#10;payload.verificationKey != null]" >
+				<http:request method="POST" doc:name="Call Slack - Verification" doc:id="4279e577-2e27-4c98-9ab0-500bc444b000" url="${SLACK_WEBHOOK_URL}" outputMimeType="application/json" >
+					<http:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+    channel: "${SLACK_CHANNEL}",
+    text: "*MCE ENS - Verification Key*: ```" ++ payload.verificationKey ++ "```"
+}]]]></http:body>
+				</http:request>
+			</when>
+			<when expression='#[output application/java&#10;---&#10;payload.automations[0].eventCategoryType == "SendEvents.AutomationInstanceErrored"]' >
+				<http:request method="POST" doc:name="Call Slack - Automation Error" doc:id="fa7ba84a-bc7e-48f9-aff8-1f3ef1009c98" url="${SLACK_WEBHOOK_URL}" outputMimeType="application/json" >
+					<http:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+    channel: "${SLACK_CHANNEL}",
+    text: "*MCE ENS - Automation Errored* ```" ++ payload.automations[0].automationName ++ ": " ++ payload.automations[0].eventCategoryType ++ "```"
+}]]]></http:body>
+				</http:request>
+			</when>
+			<when expression='#[output application/java&#10;---&#10;payload.automations[0].eventCategoryType == "SendEvents.AutomationInstanceStarted"]' >
+				<http:request method="POST" doc:name="Call Slack - Automation Start" doc:id="af0ba227-e094-4265-b41c-3a46ce2716c4" url="${SLACK_WEBHOOK_URL}" outputMimeType="application/json" >
+					<http:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+    channel: "${SLACK_CHANNEL}",
+    text: "*MCE ENS - Automation Started* ```" ++ payload.automations[0].automationName ++ ": " ++ payload.automations[0].eventCategoryType ++ "```"
+}]]]></http:body>
+				</http:request>
+			</when>
+			<when expression='#[output application/java&#10;---&#10;payload.automations[0].eventCategoryType == "SendEvents.AutomationInstanceStopped"]' >
+				<http:request method="POST" doc:name="Call Slack - Automation Stop" doc:id="e98895f4-cdc4-40c5-af6b-aef8aa07df35" url="${SLACK_WEBHOOK_URL}" outputMimeType="application/json" >
+					<http:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+    channel: "${SLACK_CHANNEL}",
+    text: "*MCE ENS - Automation Stopped* ```" ++ payload.automations[0].automationName ++ ": " ++ payload.automations[0].eventCategoryType ++ "```"
+}]]]></http:body>
+				</http:request>
+			</when>
+			<when expression='#[output application/java&#10;---&#10;payload.automations[0].eventCategoryType == "SendEvents.AutomationInstanceSkipped"]' >
+				<http:request method="POST" doc:name="Call Slack - Automation Skip" doc:id="5b86a015-0a11-4bfd-87cf-de4c2d615fe1" url="${SLACK_WEBHOOK_URL}" outputMimeType="application/json" >
+					<http:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+    channel: "${SLACK_CHANNEL}",
+    text: "*MCE ENS - Automation Skipped* ```" ++ payload.automations[0].automationName ++ ": " ++ payload.automations[0].eventCategoryType ++ "```"
+}]]]></http:body>
+				</http:request>
+			</when>
+			<when expression='#[output application/java&#10;---&#10;payload.automations[0].eventCategoryType == "SendEvents.AutomationInstanceCompleted"]' >
+				<http:request method="POST" doc:name="Call Slack - Automation Completed" doc:id="85b29a35-85ee-4db5-9260-88476a8e4b90" url="${SLACK_WEBHOOK_URL}" outputMimeType="application/json" >
+					<http:body ><![CDATA[#[%dw 2.0
+output application/json
+---
+{
+    channel: "${SLACK_CHANNEL}",
+    text: "*MCE ENS - Automation Completed* ```" ++ payload.automations[0].automationName ++ ": " ++ payload.automations[0].eventCategoryType ++ "```"
+}]]]></http:body>
+				</http:request>
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="Logger" doc:id="73f16879-529d-45fc-b1fb-0c3cc15b5092" message="#[attributes.requestPath]" />
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="Logger1" doc:id="bd566a2d-7f6e-4300-80cf-6d70f39e805e" message="#[attributes.requestPath]" />
+	</flow>
+</mule>

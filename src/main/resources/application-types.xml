@@ -1,0 +1,52 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<types:mule xmlns:types="http://www.mulesoft.org/schema/mule/types">
+  <types:catalog>
+    <types:type name="json" format="java">
+      <types:shape format="java" element="net.bombonato.mule.entities.Json"/>
+    </types:type>
+    <types:type name="verification" format="json">
+      <types:shape format="weave" example="examples/verification.json"><![CDATA[%dw 2.0
+
+type verification = {|
+  itemID: String, 
+  description: String
+|} {"example": "{\\\"itemID\\\":\\\"2\\\",\\\"description\\\":\\\"no description\\\"}"}
+
+]]></types:shape>
+    </types:type>
+    <types:type name="automation" format="json">
+      <types:shape format="weave" example="examples/automation-1.json"><![CDATA[%dw 2.0
+
+type automation = Array<{|  info: {|    automationInstanceEndTimeUTC: Number {"typeId": "double"},     automationInstanceFileLocation: String,     automationInstanceFilenameFromTrigger: String,     automationInstanceRelativePath: String,     automationInstanceScheduledTimeUTC: Number {"typeId": "int"},     automationInstanceStartTimeUTC: Number {"typeId": "double"}  |},   automationCustomerKey: String,   automationInstanceId: String,   automationInstanceStatus: String,   automationName: String,   automationType: String,   eventCategoryType: String,   timestampUTC: Number {"typeId": "double"},   eid: Number {"typeId": "int"},   mid: Number {"typeId": "int"}|}> {"example": "[{\\\"info\\\":{\\\"automationInstanceEndTimeUTC\\\":1754406663709,\\\"automationInstanceFileLocation\\\":\\\"\\\",\\\"automationInstanceFilenameFromTrigger\\\":\\\"\\\",\\\"automationInstanceRelativePath\\\":\\\"\\\",\\\"automationInstanceScheduledTimeUTC\\\":0,\\\"automationInstanceStartTimeUTC\\\":1754406663553},\\\"automationCustomerKey\\\":\\\"ee349ac9-eedf-bae0-375b-40e2126a8d38\\\",\\\"automationInstanceId\\\":\\\"3def6392-aec7-4b71-8629-25750ecfaa13\\\",\\\"automationInstanceStatus\\\":\\\"Stopped\\\",\\\"automationName\\\":\\\"TESTE-Data extract\\\",\\\"automationType\\\":\\\"scheduled\\\",\\\"eventCategoryType\\\":\\\"SendEvents.AutomationInstanceStopped\\\",\\\"timestampUTC\\\":1754406663834,\\\"eid\\\":523014907,\\\"mid\\\":523014907}]"}
+
+]]></types:shape>
+    </types:type>
+    <types:type name="JsonObj" format="java">
+      <types:shape format="java" element="net.bombonato.mule.entities.Json"/>
+    </types:type>
+    <types:type name="slack" format="json">
+      <types:shape format="weave" example="examples/slack.json"><![CDATA[%dw 2.0
+
+type slack = {|
+  channel: String, 
+  text: String
+|} {"example": "{\\\"channel\\\":\\\"monitoring\\\",\\\"text\\\":\\\"message\\\"}"}
+
+]]></types:shape>
+    </types:type>
+  </types:catalog>
+  <types:enrichment select="#b19c4e50-89dd-488d-8d6b-b2836778a037">
+    <types:processor-declaration>
+      <types:input-event>
+        <types:message>
+          <types:payload type="automation"/>
+        </types:message>
+      </types:input-event>
+      <types:output-event>
+        <types:message>
+          <types:payload type="JsonObj"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+</types:mule>
